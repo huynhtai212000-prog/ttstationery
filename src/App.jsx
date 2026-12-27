@@ -1128,14 +1128,10 @@ function App() {
 
         {/* KHÁCH HÀNG */}
 
-        {activePage === "Khách hàng" && (
-          <section className="content-card">
-            <h2>Quản lý khách hàng</h2>
-            <p>
-              Chức năng khách hàng sẽ được phát triển tiếp theo.
-            </p>
-          </section>
-        )}
+        
+      {activePage === "Khách hàng" && (
+          <Customers />
+      )}
       </main>
 
       {/* FORM THÊM / SỬA SẢN PHẨM */}
