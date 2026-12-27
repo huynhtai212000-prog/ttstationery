@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import "./App.css";
+import Sales from "./Sales";
 
 const emptyProduct = {
   sku: "",
@@ -123,6 +124,7 @@ function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+  
   // ==============================
   // KIỂM TRA QUYỀN ADMIN
   // ==============================
@@ -135,48 +137,71 @@ function App() {
     const checkAdmin = async () => {
       setCheckingAdmin(true);
       setIsAdmin(false);
+      setError("");
 
-      if (!session?.user) {
-        if (!cancelled) {
-          setIsAdmin(false);
-          setCheckingAdmin(false);
+      try {
+        // Chưa đăng nhập: hiển thị website khách hàng
+        if (!session?.user) {
+          if (!cancelled) {
+            setIsAdmin(false);
+            setActivePage("Tổng quan");
+          }
+
           await loadCategories();
           await loadProducts(false);
+          return;
         }
-        return;
-      }
 
-      const { data, error } = await supabase
-        .from("store_admins")
-        .select("user_id")
-        .eq("user_id", session.user.id)
-        .maybeSingle();
+        // Kiểm tra tài khoản có quyền quản trị
+        const { data, error } = await supabase
+          .from("store_admins")
+          .select("user_id")
+          .eq("user_id", session.user.id)
+          .maybeSingle();
 
-      if (cancelled) return;
+        if (cancelled) return;
 
-      if (error) {
-        setError("Lỗi kiểm tra quyền Admin: " + error.message);
-        setCheckingAdmin(false);
-        return;
-      }
+        if (error) {
+          setError("Lỗi kiểm tra quyền Admin: " + error.message);
+          return;
+        }
 
-      if (!data) {
-        await supabase.auth.signOut();
+        // Không có quyền Admin
+        if (!data) {
+          await supabase.auth.signOut();
+
+          if (!cancelled) {
+            setSession(null);
+            setIsAdmin(false);
+            setLoginError(
+              "Tài khoản chưa được cấp quyền quản trị."
+            );
+          }
+
+          return;
+        }
+
+        // Đã xác nhận quyền Admin
+        if (!cancelled) {
+          setIsAdmin(true);
+          setActivePage("Tổng quan");
+          setLoginError("");
+        }
+
+        await loadCategories();
 
         if (!cancelled) {
-          setLoginError("Tài khoản chưa được cấp quyền quản trị.");
-          setSession(null);
+          await loadProducts(true);
+        }
+
+      } catch (err) {
+        if (!cancelled) {
+          setError("Có lỗi khi kiểm tra tài khoản: " + err.message);
+        }
+      } finally {
+        if (!cancelled) {
           setCheckingAdmin(false);
         }
-        return;
-      }
-
-      setIsAdmin(true);
-      setCheckingAdmin(false);
-
-      await loadCategories();
-      if (!cancelled) {
-        await loadProducts(true);
       }
     };
 
@@ -186,6 +211,7 @@ function App() {
       cancelled = true;
     };
   }, [session, authReady]);
+
 
   // ==============================
   // ĐĂNG NHẬP
@@ -1091,13 +1117,13 @@ function App() {
         {/* BÁN HÀNG */}
 
         {activePage === "Bán hàng" && (
-          <section className="content-card">
-            <h2>Quản lý bán hàng</h2>
-            <p>
-              Chức năng bán hàng sẽ được phát triển tiếp theo.
-            </p>
-          </section>
-        )}
+          <Sales
+        onBack={() => setActivePage("Tổng quan")}
+        onSaleCompleted={async () => {
+          await loadProducts(true);
+       }}
+     />
+    )}
 
         {/* KHÁCH HÀNG */}
 
