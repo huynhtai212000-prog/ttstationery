@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import "./App.css";
 import Sales from "./Sales";
+import Customers from "./Customers";
 
 const emptyProduct = {
   sku: "",
@@ -550,7 +551,7 @@ function App() {
             </p>
 
             <h1 style={{ fontSize: 36, margin: "10px 0" }}>
-              Chào mừng đến với Tài & Thảo!
+              Chào mừng đến với TT Stationery!
             </h1>
 
             <p>
@@ -831,7 +832,7 @@ function App() {
         <header className="topbar">
           <div>
             <h2>{activePage}</h2>
-            <p>Xin chào! Chào mừng đến với cửa hàng Tài & Thảo.</p>
+            <p>Xin chào quý khách.</p>
           </div>
 
           <div className="topbar-right">
@@ -853,7 +854,7 @@ function App() {
           <>
             <section className="welcome">
               <div>
-                <h1>Chào mừng đến với Tài & Thảo!</h1>
+                <h1>Chào mừng đến với TT Stationery!</h1>
                 <p>
                   Quản lý kinh doanh văn phòng phẩm dễ dàng và hiệu quả.
                 </p>

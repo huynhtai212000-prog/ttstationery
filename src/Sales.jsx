@@ -165,11 +165,9 @@ export default function Sales({ onBack, onSaleCompleted }) {
         p_customer_name: customerName.trim(),
         p_customer_phone: customerPhone.trim() || null,
         p_payment_method:
-            paymentMethod === "Tiền mặt"
+        paymentMethod === "Tiền mặt"
             ? "cash"
-            : paymentMethod === "Chuyển khoản"
-                 ? "bank_transfer"
-                : paymentMethod,
+            : "transfer",
         p_note: note.trim() || null,
         p_items: items,
       });
@@ -497,7 +495,6 @@ export default function Sales({ onBack, onSaleCompleted }) {
             >
               <option value="Tiền mặt">Tiền mặt</option>
               <option value="Chuyển khoản">Chuyển khoản</option>
-              <option value="Thẻ">Thẻ</option>
             </select>
 
             <textarea
