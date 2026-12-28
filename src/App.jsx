@@ -4,6 +4,7 @@ import { supabase } from "./supabase";
 import "./App.css";
 import Sales from "./Sales";
 import Customers from "./Customers";
+import Purchase from "./Purchase";
 
 const emptyProduct = {
   sku: "",
@@ -547,11 +548,11 @@ function App() {
         <section style={publicBannerStyle}>
           <div style={{ maxWidth: 1100, margin: "auto" }}>
             <p style={{ color: "#166534", fontWeight: "bold" }}>
-              VĂN PHÒNG PHẨM TÀI & THẢO
+              VĂN PHÒNG PHẨM TÀI & THẢO KÍNH CHÀO QUÝ KHÁCH
             </p>
 
             <h1 style={{ fontSize: 36, margin: "10px 0" }}>
-              Chào mừng đến với TT Stationery!
+              Welcome to TT Stationery!
             </h1>
 
             <p>
@@ -1106,14 +1107,11 @@ function App() {
 
         {/* NHẬP HÀNG */}
 
-        {activePage === "Nhập hàng" && (
-          <section className="content-card">
-            <h2>Quản lý nhập hàng</h2>
-            <p>
-              Chức năng nhập hàng sẽ được phát triển tiếp theo.
-            </p>
-          </section>
-        )}
+        {/* NHẬP HÀNG */}
+
+            {activePage === "Nhập hàng" && (
+              <Purchase />
+          )}
 
         {/* BÁN HÀNG */}
 
