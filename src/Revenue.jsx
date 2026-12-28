@@ -6,14 +6,16 @@ import "./Revenue.css";
 function Revenue() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [period, setPeriod] = useState("today");
+
   const [data, setData] = useState({
     revenue: 0,
     orders: 0,
     profit: 0,
     quantity: 0,
     topProducts: [],
-    hourlyRevenue: [],
-    yesterdayRevenue: 0,
+    chartData: [],
+    previousRevenue: 0,
   });
 
   const formatMoney = (value) =>
@@ -24,6 +26,24 @@ function Revenue() {
   const formatNumber = (value) =>
     new Intl.NumberFormat("vi-VN").format(value || 0);
 
+  const getDate = (date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+  const addDays = (date, days) => {
+    const result = new Date(date);
+    result.setDate(result.getDate() + days);
+    return result;
+  };
+
+  const dateKey = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+  const formatDate = (date) =>
+    new Intl.DateTimeFormat("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+    }).format(date);
+
   const todayLabel = new Intl.DateTimeFormat("vi-VN", {
     weekday: "long",
     day: "2-digit",
@@ -31,34 +51,58 @@ function Revenue() {
     year: "numeric",
   }).format(new Date());
 
+  const periods = [
+    { value: "today", label: "Hôm nay" },
+    { value: "yesterday", label: "Hôm qua" },
+    { value: "7days", label: "7 ngày gần nhất" },
+    { value: "month", label: "Tháng này" },
+  ];
+
   useEffect(() => {
     fetchRevenue();
-  }, []);
+  }, [period]);
 
   const fetchRevenue = async () => {
     setLoading(true);
     setError("");
 
     try {
-      const now = new Date();
+      const today = getDate(new Date());
 
-      const startToday = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate()
+      let start;
+      let end;
+      let previousStart;
+      let previousEnd;
+
+      if (period === "today") {
+        start = today;
+        end = addDays(today, 1);
+      } else if (period === "yesterday") {
+        start = addDays(today, -1);
+        end = today;
+      } else if (period === "7days") {
+        start = addDays(today, -6);
+        end = addDays(today, 1);
+      } else {
+        start = new Date(
+          today.getFullYear(),
+          today.getMonth(),
+          1
+        );
+
+        end = new Date(
+          today.getFullYear(),
+          today.getMonth() + 1,
+          1
+        );
+      }
+
+      const duration = Math.round(
+        (end - start) / 86400000
       );
 
-      const startTomorrow = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() + 1
-      );
-
-      const startYesterday = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() - 1
-      );
+      previousEnd = start;
+      previousStart = addDays(start, -duration);
 
       const { data: sales, error: salesError } = await supabase
         .from("sales")
@@ -66,20 +110,24 @@ function Revenue() {
           "id, total_amount, subtotal, discount, created_at"
         )
         .eq("payment_status", "paid")
-        .gte("created_at", startYesterday.toISOString())
-        .lt("created_at", startTomorrow.toISOString());
+        .gte("created_at", previousStart.toISOString())
+        .lt("created_at", end.toISOString());
 
       if (salesError) throw salesError;
 
-      const todaySales = (sales || []).filter(
-        (s) => new Date(s.created_at) >= startToday
-      );
+      const allSales = sales || [];
 
-      const yesterdaySales = (sales || []).filter(
-        (s) => new Date(s.created_at) < startToday
-      );
+      const currentSales = allSales.filter((sale) => {
+        const date = new Date(sale.created_at);
+        return date >= start && date < end;
+      });
 
-      const saleIds = (sales || []).map((s) => s.id);
+      const previousSales = allSales.filter((sale) => {
+        const date = new Date(sale.created_at);
+        return date >= previousStart && date < previousEnd;
+      });
+
+      const saleIds = allSales.map((sale) => sale.id);
 
       let items = [];
 
@@ -97,39 +145,35 @@ function Revenue() {
         items = saleItems || [];
       }
 
-      const todayIds = new Set(
-        todaySales.map((s) => s.id)
+      const currentIds = new Set(
+        currentSales.map((sale) => sale.id)
       );
 
-      const todayItems = items.filter((item) =>
-        todayIds.has(item.sale_id)
+      const currentItems = items.filter((item) =>
+        currentIds.has(item.sale_id)
       );
 
       const salesMap = new Map(
-        todaySales.map((sale) => [sale.id, sale])
+        currentSales.map((sale) => [sale.id, sale])
       );
 
-      const revenue = todaySales.reduce(
+      const revenue = currentSales.reduce(
         (sum, sale) =>
           sum + Number(sale.total_amount || 0),
         0
       );
 
-      const yesterdayRevenue = yesterdaySales.reduce(
+      const previousRevenue = previousSales.reduce(
         (sum, sale) =>
           sum + Number(sale.total_amount || 0),
         0
       );
-
-      // Phân bổ giảm giá đơn hàng theo tỷ trọng
-      // doanh thu từng sản phẩm để tính lợi nhuận.
-
-      const productMap = {};
 
       let profit = 0;
       let quantity = 0;
+      const productMap = {};
 
-      todayItems.forEach((item) => {
+      currentItems.forEach((item) => {
         const sale = salesMap.get(item.sale_id);
         if (!sale) return;
 
@@ -139,13 +183,12 @@ function Revenue() {
         const subtotal = Number(sale.subtotal || 0);
         const totalAmount = Number(sale.total_amount || 0);
 
-        const revenueRatio =
+        const ratio =
           subtotal > 0 ? totalAmount / subtotal : 1;
 
-        const netLineRevenue = lineTotal * revenueRatio;
-        const itemProfit = netLineRevenue - cost * qty;
+        const netRevenue = lineTotal * ratio;
 
-        profit += itemProfit;
+        profit += netRevenue - cost * qty;
         quantity += qty;
 
         if (!productMap[item.sku]) {
@@ -158,37 +201,71 @@ function Revenue() {
         }
 
         productMap[item.sku].quantity += qty;
-        productMap[item.sku].revenue += netLineRevenue;
+        productMap[item.sku].revenue += netRevenue;
       });
 
       const topProducts = Object.values(productMap)
         .sort((a, b) => b.quantity - a.quantity)
         .slice(0, 10);
 
-      const hourlyRevenue = Array.from(
-        { length: 24 },
-        (_, hour) => ({
-          hour,
-          revenue: 0,
-        })
-      );
+      let chartData = [];
 
-      todaySales.forEach((sale) => {
-        const hour = new Date(sale.created_at).getHours();
-
-        hourlyRevenue[hour].revenue += Number(
-          sale.total_amount || 0
+      if (period === "today") {
+        chartData = Array.from(
+          { length: 24 },
+          (_, hour) => ({
+            label: `${String(hour).padStart(2, "0")}h`,
+            revenue: 0,
+          })
         );
-      });
+
+        currentSales.forEach((sale) => {
+          const hour = new Date(sale.created_at).getHours();
+
+          chartData[hour].revenue += Number(
+            sale.total_amount || 0
+          );
+        });
+      } else {
+        const totalDays = duration;
+
+        chartData = Array.from(
+          { length: totalDays },
+          (_, index) => {
+            const date = addDays(start, index);
+
+            return {
+              label: formatDate(date),
+              revenue: 0,
+            };
+          }
+        );
+
+        currentSales.forEach((sale) => {
+          const saleDate = getDate(
+            new Date(sale.created_at)
+          );
+
+          const index = Math.round(
+            (saleDate - start) / 86400000
+          );
+
+          if (chartData[index]) {
+            chartData[index].revenue += Number(
+              sale.total_amount || 0
+            );
+          }
+        });
+      }
 
       setData({
         revenue,
-        orders: todaySales.length,
+        orders: currentSales.length,
         profit,
         quantity,
         topProducts,
-        hourlyRevenue,
-        yesterdayRevenue,
+        chartData,
+        previousRevenue,
       });
     } catch (err) {
       console.error("Lỗi thống kê doanh thu:", err);
@@ -198,10 +275,10 @@ function Revenue() {
     }
   };
 
-  const difference = data.revenue - data.yesterdayRevenue;
+  const difference = data.revenue - data.previousRevenue;
 
-  const percent = data.yesterdayRevenue
-    ? (difference / data.yesterdayRevenue) * 100
+  const percent = data.previousRevenue
+    ? (difference / data.previousRevenue) * 100
     : null;
 
   const margin = data.revenue
@@ -209,7 +286,7 @@ function Revenue() {
     : 0;
 
   const maxRevenue = Math.max(
-    ...data.hourlyRevenue.map((item) => item.revenue),
+    ...data.chartData.map((item) => item.revenue),
     1
   );
 
@@ -217,6 +294,16 @@ function Revenue() {
     ...data.topProducts.map((item) => item.quantity),
     1
   );
+
+  const periodLabel =
+    periods.find((item) => item.value === period)?.label;
+
+  const previousLabel = {
+    today: "Hôm qua",
+    yesterday: "Ngày trước đó",
+    "7days": "7 ngày trước",
+    month: "Tháng trước",
+  }[period];
 
   if (loading) {
     return (
@@ -230,8 +317,6 @@ function Revenue() {
   return (
     <div className="revenue-page">
 
-      {/* HEADER */}
-
       <div className="revenue-header">
         <div>
           <div className="revenue-eyebrow">
@@ -240,9 +325,7 @@ function Revenue() {
 
           <h1>Thống kê doanh thu</h1>
 
-          <p>
-            Theo dõi tình hình kinh doanh của cửa hàng
-          </p>
+          <p>Theo dõi tình hình kinh doanh của cửa hàng</p>
 
           <div className="revenue-date">
             📅 {todayLabel}
@@ -263,13 +346,33 @@ function Revenue() {
         </div>
       )}
 
+      {/* BỘ LỌC THỜI GIAN */}
+
+      <div className="revenue-period-filter">
+        <span>Thời gian thống kê:</span>
+
+        <div className="revenue-period-buttons">
+          {periods.map((item) => (
+            <button
+              key={item.value}
+              className={
+                period === item.value ? "active" : ""
+              }
+              onClick={() => setPeriod(item.value)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* KPI CARDS */}
 
       <div className="revenue-cards">
 
         <div className="revenue-card revenue-card-main">
           <div className="revenue-card-top">
-            <span>Tổng doanh thu hôm nay</span>
+            <span>Tổng doanh thu</span>
             <span className="revenue-icon">₫</span>
           </div>
 
@@ -277,7 +380,7 @@ function Revenue() {
 
           <div className="revenue-card-bottom">
             <span>Doanh thu đã thanh toán</span>
-            <span className="revenue-tag">Hôm nay</span>
+            <span className="revenue-tag">{periodLabel}</span>
           </div>
         </div>
 
@@ -334,17 +437,22 @@ function Revenue() {
         <section className="revenue-panel revenue-chart-panel">
           <div className="revenue-panel-header">
             <div>
-              <h3>Doanh thu theo giờ</h3>
-              <p>Phân bố doanh thu trong ngày</p>
+              <h3>
+                {period === "today"
+                  ? "Doanh thu theo giờ"
+                  : "Doanh thu theo ngày"}
+              </h3>
+
+              <p>Phân bố doanh thu trong {periodLabel.toLowerCase()}</p>
             </div>
 
             <span className="revenue-chart-label">
-              24 GIỜ
+              {period === "today" ? "24 GIỜ" : "THEO NGÀY"}
             </span>
           </div>
 
           <div className="hourly-chart">
-            {data.hourlyRevenue.map((item) => {
+            {data.chartData.map((item, index) => {
               const height =
                 item.revenue > 0
                   ? Math.max(
@@ -356,8 +464,8 @@ function Revenue() {
               return (
                 <div
                   className="hour-bar"
-                  key={item.hour}
-                  title={`${item.hour}:00 - ${formatMoney(item.revenue)}`}
+                  key={index}
+                  title={`${item.label} - ${formatMoney(item.revenue)}`}
                 >
                   <div className="hour-bar-area">
                     <div
@@ -369,21 +477,20 @@ function Revenue() {
                   </div>
 
                   <small>
-                    {item.hour % 2 === 0
-                      ? `${String(item.hour).padStart(2, "0")}h`
-                      : ""}
-                  </small>
+                {period === "today"
+                    ? index % 2 === 0
+                     ? item.label
+                 : ""
+                    : period === "month"
+                ? index % 3 === 0 ||
+                 index === data.chartData.length - 1
+                 ? item.label
+                : ""
+                : item.label}
+                </small>
                 </div>
               );
             })}
-          </div>
-
-          <div className="revenue-chart-footer">
-            <span>00:00</span>
-            <span>06:00</span>
-            <span>12:00</span>
-            <span>18:00</span>
-            <span>23:00</span>
           </div>
         </section>
 
@@ -391,23 +498,23 @@ function Revenue() {
           <div className="revenue-panel-header">
             <div>
               <h3>So sánh doanh thu</h3>
-              <p>Hôm nay và hôm qua</p>
+              <p>{periodLabel} và {previousLabel}</p>
             </div>
 
             <span className="compare-icon">↗</span>
           </div>
 
           <div className="compare-current">
-            <span>Hôm nay</span>
+            <span>{periodLabel}</span>
             <h2>{formatMoney(data.revenue)}</h2>
           </div>
 
           <div className="compare-divider" />
 
           <div className="compare-yesterday">
-            <span>Hôm qua</span>
+            <span>{previousLabel}</span>
             <strong>
-              {formatMoney(data.yesterdayRevenue)}
+              {formatMoney(data.previousRevenue)}
             </strong>
           </div>
 
@@ -418,7 +525,7 @@ function Revenue() {
           >
             <strong>
               {percent === null
-                ? "Chưa có dữ liệu hôm qua"
+                ? "Chưa có dữ liệu kỳ trước"
                 : `${difference >= 0 ? "↑ Tăng" : "↓ Giảm"} ${Math.abs(percent).toFixed(1)}%`}
             </strong>
 
@@ -439,7 +546,7 @@ function Revenue() {
         <div className="revenue-panel-header">
           <div>
             <h3>Top 10 sản phẩm bán chạy</h3>
-            <p>Thứ hạng theo số lượng bán trong ngày</p>
+            <p>Thứ hạng theo số lượng bán trong {periodLabel.toLowerCase()}</p>
           </div>
 
           <span className="revenue-chart-label">
@@ -514,7 +621,7 @@ function Revenue() {
         ) : (
           <div className="revenue-empty">
             <span>📦</span>
-            <strong>Chưa có sản phẩm bán hôm nay</strong>
+            <strong>Chưa có sản phẩm bán trong kỳ này</strong>
             <p>Dữ liệu sẽ tự động xuất hiện khi có đơn hàng.</p>
           </div>
         )}
