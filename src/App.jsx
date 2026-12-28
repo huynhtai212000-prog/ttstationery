@@ -5,6 +5,7 @@ import "./App.css";
 import Sales from "./Sales";
 import Customers from "./Customers";
 import Purchase from "./Purchase";
+import Revenue from "./Revenue";
 
 const emptyProduct = {
   sku: "",
@@ -48,6 +49,21 @@ function App() {
   const [error, setError] = useState("");
 
   const [productForm, setProductForm] = useState(emptyProduct);
+  // Đóng modal bằng phím ESC
+useEffect(() => {
+  const handleEsc = (event) => {
+    if (event.key === "Escape") {
+      setShowForm(false);
+      setEditingProduct(null);
+    }
+  };
+
+  window.addEventListener("keydown", handleEsc);
+
+  return () => {
+    window.removeEventListener("keydown", handleEsc);
+  };
+}, []);
 
   const money = (value) =>
     new Intl.NumberFormat("vi-VN").format(Number(value) || 0) + " ₫";
@@ -503,7 +519,8 @@ function App() {
     { icon: "⇅", name: "Nhập hàng" },
     { icon: "🛒", name: "Bán hàng" },
     { icon: "♙", name: "Khách hàng" },
-  ];
+    { icon: "📊", name: "Thống kê doanh thu" },
+    ];
 
   // ==============================
   // MÀN HÌNH ĐANG KIỂM TRA
@@ -512,7 +529,7 @@ function App() {
   if (!authReady || checkingAdmin) {
     return (
       <div style={centerStyle}>
-        <h2>VĂN PHÒNG PHẨM TÀI & THẢO</h2>
+        <h2>VĂN PHÒNG PHẨM TT</h2>
         <p>Đang kiểm tra tài khoản...</p>
       </div>
     );
@@ -548,7 +565,7 @@ function App() {
         <section style={publicBannerStyle}>
           <div style={{ maxWidth: 1100, margin: "auto" }}>
             <p style={{ color: "#166534", fontWeight: "bold" }}>
-              VĂN PHÒNG PHẨM TÀI & THẢO KÍNH CHÀO QUÝ KHÁCH
+              VĂN PHÒNG PHẨM TT KÍNH CHÀO QUÝ KHÁCH
             </p>
 
             <h1 style={{ fontSize: 36, margin: "10px 0" }}>
@@ -556,7 +573,7 @@ function App() {
             </h1>
 
             <p>
-              Khám phá các sản phẩm văn phòng phẩm phục vụ
+              Đây là nơi khám phá các sản phẩm văn phòng phẩm phục vụ
               học tập, làm việc và cuộc sống.
             </p>
 
@@ -701,7 +718,7 @@ function App() {
                   <h3>{p.name}</h3>
 
                   <p style={{ color: "#64748b", fontSize: 14 }}>
-                    {p.description || "Văn phòng phẩm Tài & Thảo"}
+                    {p.description || "Văn phòng phẩm TT"}
                   </p>
 
                   <strong
@@ -783,7 +800,7 @@ function App() {
             background: "#fff",
           }}
         >
-          © 2026 Văn Phòng Phẩm Tài & Thảo
+          © 2026 TT Stationery
         </footer>
       </div>
     );
@@ -797,12 +814,12 @@ function App() {
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-icon">T&T</div>
-          <div>
-            <h2>Tài & Thảo</h2>
-            <span>VĂN PHÒNG PHẨM</span>
+        <img
+           src="/logo-tt-stationery.webp"
+           alt="TT Stationery"
+           className="brand-logo"
+       />
           </div>
-        </div>
 
         <p className="menu-title">QUẢN LÝ CỬA HÀNG</p>
 
@@ -1107,8 +1124,6 @@ function App() {
 
         {/* NHẬP HÀNG */}
 
-        {/* NHẬP HÀNG */}
-
             {activePage === "Nhập hàng" && (
               <Purchase />
           )}
@@ -1130,6 +1145,17 @@ function App() {
       {activePage === "Khách hàng" && (
           <Customers />
       )}
+    
+  
+      {/* THỐNG KÊ DOANH THU */}
+
+      {activePage === "Thống kê doanh thu" && (
+        <Revenue />
+      )}
+
+
+
+
       </main>
 
       {/* FORM THÊM / SỬA SẢN PHẨM */}
