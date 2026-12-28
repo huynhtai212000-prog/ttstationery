@@ -24,19 +24,22 @@ function Revenue() {
     ) + "đ";
 
   const formatNumber = (value) =>
-    new Intl.NumberFormat("vi-VN").format(value || 0);
+    new Intl.NumberFormat("vi-VN").format(
+      Number(value) || 0
+    );
 
   const getDate = (date) =>
-    new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate()
+    );
 
   const addDays = (date, days) => {
     const result = new Date(date);
     result.setDate(result.getDate() + days);
     return result;
   };
-
-  const dateKey = (date) =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
   const formatDate = (date) =>
     new Intl.DateTimeFormat("vi-VN", {
@@ -71,8 +74,6 @@ function Revenue() {
 
       let start;
       let end;
-      let previousStart;
-      let previousEnd;
 
       if (period === "today") {
         start = today;
@@ -101,17 +102,18 @@ function Revenue() {
         (end - start) / 86400000
       );
 
-      previousEnd = start;
-      previousStart = addDays(start, -duration);
+      const previousEnd = start;
+      const previousStart = addDays(start, -duration);
 
-      const { data: sales, error: salesError } = await supabase
-        .from("sales")
-        .select(
-          "id, total_amount, subtotal, discount, created_at"
-        )
-        .eq("payment_status", "paid")
-        .gte("created_at", previousStart.toISOString())
-        .lt("created_at", end.toISOString());
+      const { data: sales, error: salesError } =
+        await supabase
+          .from("sales")
+          .select(
+            "id, total_amount, subtotal, discount, created_at"
+          )
+          .eq("payment_status", "paid")
+          .gte("created_at", previousStart.toISOString())
+          .lt("created_at", end.toISOString());
 
       if (salesError) throw salesError;
 
@@ -227,18 +229,12 @@ function Revenue() {
           );
         });
       } else {
-        const totalDays = duration;
-
         chartData = Array.from(
-          { length: totalDays },
-          (_, index) => {
-            const date = addDays(start, index);
-
-            return {
-              label: formatDate(date),
-              revenue: 0,
-            };
-          }
+          { length: duration },
+          (_, index) => ({
+            label: formatDate(addDays(start, index)),
+            revenue: 0,
+          })
         );
 
         currentSales.forEach((sale) => {
@@ -267,9 +263,12 @@ function Revenue() {
         chartData,
         previousRevenue,
       });
+
     } catch (err) {
       console.error("Lỗi thống kê doanh thu:", err);
-      setError(err.message || "Không thể tải dữ liệu thống kê.");
+      setError(
+        err.message || "Không thể tải dữ liệu thống kê."
+      );
     } finally {
       setLoading(false);
     }
@@ -296,7 +295,7 @@ function Revenue() {
   );
 
   const periodLabel =
-    periods.find((item) => item.value === period)?.label;
+    periods.find((item) => item.value === period)?.label || "";
 
   const previousLabel = {
     today: "Hôm qua",
@@ -304,6 +303,11 @@ function Revenue() {
     "7days": "7 ngày trước",
     month: "Tháng trước",
   }[period];
+
+  const chartDescription =
+    period === "today"
+      ? "Phân bố doanh thu theo từng giờ trong ngày"
+      : `Phân bố doanh thu trong ${periodLabel.toLowerCase()}`;
 
   if (loading) {
     return (
@@ -317,54 +321,82 @@ function Revenue() {
   return (
     <div className="revenue-page">
 
+      {/* HEADER */}
+
       <div className="revenue-header">
         <div>
           <div className="revenue-eyebrow">
+            <span className="eyebrow-dot" />
             BUSINESS ANALYTICS
           </div>
 
           <h1>Thống kê doanh thu</h1>
 
-          <p>Theo dõi tình hình kinh doanh của cửa hàng</p>
+          <p>
+            Theo dõi và phân tích tình hình kinh doanh của cửa hàng
+          </p>
 
           <div className="revenue-date">
-            📅 {todayLabel}
+            <span>◷</span>
+            {todayLabel}
           </div>
         </div>
 
         <button
           className="revenue-refresh"
           onClick={fetchRevenue}
+          type="button"
         >
-          ↻ <span>Làm mới dữ liệu</span>
+          <span className="refresh-icon">↻</span>
+          Làm mới dữ liệu
         </button>
       </div>
 
       {error && (
         <div className="revenue-error">
-          ⚠️ {error}
+          <span>⚠</span>
+          {error}
+          <button onClick={fetchRevenue} type="button">
+            Thử lại
+          </button>
         </div>
       )}
 
-      {/* BỘ LỌC THỜI GIAN */}
+      {/* TIME FILTER */}
 
-      <div className="revenue-period-filter">
-        <span>Thời gian thống kê:</span>
+      <section className="revenue-period-filter">
+        <div className="period-heading">
+          <div>
+            <h3>Thời gian thống kê</h3>
+            <p>Chọn khoảng thời gian xem báo cáo</p>
+          </div>
+
+          <span className="period-current">
+            <span />
+            {periodLabel}
+          </span>
+        </div>
 
         <div className="revenue-period-buttons">
-          {periods.map((item) => (
+          {periods.map((item, index) => (
             <button
               key={item.value}
+              type="button"
               className={
-                period === item.value ? "active" : ""
+                period === item.value
+                  ? "active"
+                  : ""
               }
               onClick={() => setPeriod(item.value)}
             >
+              <span className="period-button-icon">
+                {["◷", "↶", "▦", "▣"][index]}
+              </span>
               {item.label}
             </button>
           ))}
         </div>
-      </div>
+      </section>
 
       {/* KPI CARDS */}
 
@@ -424,7 +456,7 @@ function Revenue() {
 
           <div className="revenue-card-bottom">
             <span>Tổng số lượng sản phẩm</span>
-            <span className="revenue-tag">SKU</span>
+            <span className="revenue-tag">Sản phẩm</span>
           </div>
         </div>
 
@@ -443,7 +475,7 @@ function Revenue() {
                   : "Doanh thu theo ngày"}
               </h3>
 
-              <p>Phân bố doanh thu trong {periodLabel.toLowerCase()}</p>
+              <p>{chartDescription}</p>
             </div>
 
             <span className="revenue-chart-label">
@@ -477,17 +509,15 @@ function Revenue() {
                   </div>
 
                   <small>
-                {period === "today"
-                    ? index % 2 === 0
-                     ? item.label
-                 : ""
-                    : period === "month"
-                ? index % 3 === 0 ||
-                 index === data.chartData.length - 1
-                 ? item.label
-                : ""
-                : item.label}
-                </small>
+                    {period === "today"
+                      ? index % 2 === 0 ? item.label : ""
+                      : period === "month"
+                      ? index % 3 === 0 ||
+                        index === data.chartData.length - 1
+                        ? item.label
+                        : ""
+                      : item.label}
+                  </small>
                 </div>
               );
             })}
@@ -505,7 +535,7 @@ function Revenue() {
           </div>
 
           <div className="compare-current">
-            <span>{periodLabel}</span>
+            <span>Kỳ hiện tại</span>
             <h2>{formatMoney(data.revenue)}</h2>
           </div>
 
@@ -546,7 +576,9 @@ function Revenue() {
         <div className="revenue-panel-header">
           <div>
             <h3>Top 10 sản phẩm bán chạy</h3>
-            <p>Thứ hạng theo số lượng bán trong {periodLabel.toLowerCase()}</p>
+            <p>
+              Thứ hạng theo số lượng bán trong {periodLabel.toLowerCase()}
+            </p>
           </div>
 
           <span className="revenue-chart-label">
@@ -602,8 +634,7 @@ function Revenue() {
                           style={{
                             width: `${
                               (item.quantity /
-                                maxProductQuantity) *
-                              100
+                                maxProductQuantity) * 100
                             }%`,
                           }}
                         />
@@ -620,15 +651,20 @@ function Revenue() {
           </div>
         ) : (
           <div className="revenue-empty">
-            <span>📦</span>
+            <span>▧</span>
             <strong>Chưa có sản phẩm bán trong kỳ này</strong>
-            <p>Dữ liệu sẽ tự động xuất hiện khi có đơn hàng.</p>
+            <p>
+              Dữ liệu sẽ tự động xuất hiện khi có đơn hàng.
+            </p>
           </div>
         )}
       </section>
 
+      {/* FOOTER */}
+
       <div className="revenue-footer">
-        TT STATIONERY · BUSINESS MANAGEMENT
+        <span>TT</span> STATIONERY
+        <small>BUSINESS MANAGEMENT</small>
       </div>
 
     </div>
