@@ -690,7 +690,7 @@ if (imageFile) {
         <header style={publicHeaderStyle}>
           <div>
             <h1 style={{ margin: 0, color: "#166534" }}>
-              Tài & Thảo
+              TT
             </h1>
             <small>VĂN PHÒNG PHẨM</small>
           </div>
