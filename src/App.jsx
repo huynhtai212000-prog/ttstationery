@@ -49,6 +49,9 @@ function App() {
   const [error, setError] = useState("");
 
   const [productForm, setProductForm] = useState(emptyProduct);
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
   // Đóng modal bằng phím ESC
 useEffect(() => {
   const handleEsc = (event) => {
@@ -287,16 +290,20 @@ useEffect(() => {
       ...emptyProduct,
       category_id: categories[0]?.id || "",
     });
+    setImageFile(null);
+    setImagePreview("");
 
     setEditingProduct(null);
     setShowForm(true);
-  };
+     };
 
   // ==============================
   // MỞ FORM SỬA SẢN PHẨM
   // ==============================
 
   const openEditForm = (product) => {
+    setImageFile(null);
+    setImagePreview(product.image_url || "");
     setEditingProduct(product);
 
     setProductForm({
@@ -317,7 +324,26 @@ useEffect(() => {
   // ==============================
   // LƯU SẢN PHẨM
   // ==============================
+const handleImageChange = (e) => {
+  const file = e.target.files?.[0];
 
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("Vui lòng chọn file hình ảnh.");
+    e.target.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    alert("Ảnh không được vượt quá 5MB.");
+    e.target.value = "";
+    return;
+  }
+
+  setImageFile(file);
+  setImagePreview(URL.createObjectURL(file));
+};
   const saveProduct = async (e) => {
     e.preventDefault();
 
@@ -357,7 +383,41 @@ useEffect(() => {
     }
 
     setSaving(true);
-    setError("");
+setError("");
+
+let finalImageUrl = productForm.image_url.trim();
+
+if (imageFile) {
+  setUploadingImage(true);
+
+  const extension =
+    imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
+
+  const filePath =
+    `products/${crypto.randomUUID()}.${extension}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from("product-images")
+    .upload(filePath, imageFile, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: imageFile.type
+    });
+
+  setUploadingImage(false);
+
+  if (uploadError) {
+    setError("Không thể tải ảnh lên: " + uploadError.message);
+    setSaving(false);
+    return;
+  }
+
+  const { data: publicData } = supabase.storage
+    .from("product-images")
+    .getPublicUrl(filePath);
+
+  finalImageUrl = publicData.publicUrl;
+}
 
     const productData = {
       sku: productForm.sku.trim() || "TT" + Date.now(),
@@ -368,7 +428,7 @@ useEffect(() => {
       selling_price: selling,
       stock_quantity: stock,
       min_stock: minimum,
-      image_url: productForm.image_url.trim() || null,
+      image_url: finalImageUrl || null,
       updated_at: new Date().toISOString(),
     };
 
@@ -402,7 +462,8 @@ useEffect(() => {
     setShowForm(false);
     setEditingProduct(null);
     setProductForm(emptyProduct);
-
+    setImageFile(null);
+    setImagePreview("");
     await loadProducts(true);
 
     setSaving(false);
@@ -868,6 +929,7 @@ useEffect(() => {
       </button>
     ))}
   </nav>
+
         <header className="topbar">
           <div>
             <h2>{activePage}</h2>
@@ -1291,18 +1353,98 @@ useEffect(() => {
               }
             />
 
-            <label>Đường dẫn hình ảnh</label>
-            <input
-              type="url"
-              value={productForm.image_url}
-              onChange={(e) =>
-                setProductForm({
-                  ...productForm,
-                  image_url: e.target.value,
-                })
-              }
-              placeholder="https://..."
-            />
+           <label>Hình ảnh sản phẩm</label>
+
+<div style={{
+  border: "1px dashed #94a3b8",
+  borderRadius: 12,
+  padding: 15,
+  textAlign: "center",
+  background: "#f8fafc",
+  marginBottom: 15
+}}>
+
+  {imagePreview ? (
+    <img
+      src={imagePreview}
+      alt="Xem trước sản phẩm"
+      style={{
+        width: "100%",
+        maxWidth: 220,
+        height: 180,
+        objectFit: "contain",
+        borderRadius: 8,
+        background: "#fff",
+        marginBottom: 12
+      }}
+    />
+  ) : (
+    <div style={{
+      fontSize: 45,
+      padding: 20
+    }}>
+      📷
+    </div>
+  )}
+
+  <div>
+    <label
+      htmlFor="product-image"
+      style={{
+        display: "inline-block",
+        background: "#166534",
+        color: "#fff",
+        padding: "11px 18px",
+        borderRadius: 8,
+        cursor: "pointer",
+        fontWeight: "bold"
+      }}
+    >
+      📁 Chọn ảnh từ thiết bị
+    </label>
+
+    <input
+      id="product-image"
+      type="file"
+      accept="image/*"
+      onChange={handleImageChange}
+      style={{ display: "none" }}
+    />
+  </div>
+
+  <small style={{
+    display: "block",
+    marginTop: 10,
+    color: "#64748b"
+  }}>
+    JPG, PNG, WEBP - Tối đa 5MB
+  </small>
+
+  {imagePreview && (
+    <button
+      type="button"
+      onClick={() => {
+        setImageFile(null);
+        setImagePreview("");
+        setProductForm({
+          ...productForm,
+          image_url: ""
+        });
+        const input = document.getElementById("product-image");
+        if (input) input.value = "";
+      }}
+      style={{
+        marginTop: 10,
+        border: 0,
+        background: "transparent",
+        color: "#dc2626",
+        cursor: "pointer"
+      }}
+    >
+      ✕ Xóa ảnh
+    </button>
+  )}
+</div>
 
             <label>Mô tả sản phẩm</label>
             <textarea
