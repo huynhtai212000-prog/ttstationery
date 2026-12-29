@@ -845,45 +845,29 @@ useEffect(() => {
           <button onClick={handleLogout}>↪</button>
         </div>
             </aside>
-      {/* MENU ĐIỀU HƯỚNG TRÊN ĐIỆN THOẠI */}
-            {/* MENU ĐIỀU HƯỚNG TRÊN ĐIỆN THOẠI */}
-      <nav className="mobile-nav">
-        {menu.map((item) => (
-          <button
-            key={item.name}
-            className={`mobile-nav-item ${
-              activePage === item.name ? "active" : ""
-            }`}
-            onClick={() => setActivePage(item.name)}
-          >
-            <span className="mobile-nav-icon">{item.icon}</span>
-            <span className="mobile-nav-label">
-              {item.name === "Thống kê doanh thu"
-                ? "Doanh thu"
-                : item.name}
-            </span>
-          </button>
-        ))}
-      </nav>
-      <main className="main">
-        <nav className="mobile-nav">
-  {menu.map((item) => (
-    <button
-      key={item.name}
-      className={`mobile-nav-item ${
-        activePage === item.name ? "active" : ""
-      }`}
-      onClick={() => setActivePage(item.name)}
-    >
-      <span className="mobile-nav-icon">{item.icon}</span>
-      <span className="mobile-nav-label">
-        {item.name === "Thống kê doanh thu"
-          ? "Doanh thu"
-          : item.name}
-      </span>
-    </button>
-  ))}
-</nav>
+      
+          <main className="main">
+
+  {/* MENU ĐIỀU HƯỚNG MOBILE - CHỈ CÓ MỘT */}
+  <nav className="mobile-nav">
+    {menu.map((item) => (
+      <button
+        key={item.name}
+        className={`mobile-nav-item ${
+          activePage === item.name ? "active" : ""
+        }`}
+        onClick={() => setActivePage(item.name)}
+      >
+        <span className="mobile-nav-icon">{item.icon}</span>
+
+        <span className="mobile-nav-label">
+          {item.name === "Thống kê doanh thu"
+            ? "Doanh thu"
+            : item.name}
+        </span>
+      </button>
+    ))}
+  </nav>
         <header className="topbar">
           <div>
             <h2>{activePage}</h2>
