@@ -319,15 +319,12 @@ th {
   cursor: pointer;
 }
 
-
-/* RESPONSIVE */
 @media (max-width: 1000px) {
   .stats {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-/* MENU ĐIỆN THOẠI */
 .mobile-nav {
   display: none;
 }
@@ -343,19 +340,15 @@ th {
     bottom: 0;
     left: 0;
     right: 0;
-    width: 100%;
-    min-height: 68px;
+    height: 68px;
     background: #102b50;
     justify-content: space-around;
-    align-items: stretch;
-    z-index: 20;
-    padding: 7px 2px calc(7px + env(safe-area-inset-bottom));
-    box-shadow: 0 -3px 15px #00000020;
+    align-items: center;
+    z-index: 999;
   }
 
   .mobile-nav-item {
     flex: 1;
-    min-width: 0;
     border: none;
     background: transparent;
     color: #b8c9df;
@@ -364,8 +357,6 @@ th {
     align-items: center;
     justify-content: center;
     gap: 4px;
-    cursor: pointer;
-    border-radius: 8px;
     padding: 5px 1px;
   }
 
@@ -376,83 +367,18 @@ th {
 
   .mobile-nav-icon {
     font-size: 21px;
-    line-height: 1.2;
   }
 
   .mobile-nav-label {
     font-size: 9px;
-    line-height: 1.2;
     text-align: center;
-    overflow-wrap: anywhere;
   }
 
   .main {
     width: 100%;
     padding: 15px 12px 100px;
   }
-
-  .topbar {
-    gap: 10px;
-    margin-bottom: 18px;
-  }
-
-  .topbar h2 {
-    font-size: 19px;
-  }
-
-  .topbar-right {
-    gap: 8px;
-  }
-
-  .topbar-right button {
-    padding: 9px;
-    font-size: 12px;
-  }
-
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .stat-card {
-    padding: 14px;
-    min-width: 0;
-  }
-
-  .stat-card h2 {
-    font-size: 19px;
-  }
-
-  .welcome {
-    padding: 20px;
-  }
-
-  .welcome h1 {
-    font-size: 19px;
-  }
-
-  .welcome-icon {
-    font-size: 35px;
-  }
-
-  .content-card {
-    padding: 14px;
-    overflow: hidden;
-  }
-
-  .section-header {
-    flex-wrap: wrap;
-  }
-
-  .table-wrap {
-    overflow-x: auto;
-  }
-
-  .modal {
-    padding: 20px;
-  }
 }
-
 
 .brand {
   display: flex;
