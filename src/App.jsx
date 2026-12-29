@@ -844,7 +844,23 @@ useEffect(() => {
           </div>
           <button onClick={handleLogout}>↪</button>
         </div>
-      </aside>
+            </aside>
+
+      {/* MENU ĐIỀU HƯỚNG TRÊN ĐIỆN THOẠI */}
+      <nav className="mobile-nav">
+        {menu.map((item) => (
+          <button
+            key={item.name}
+            className={`mobile-nav-item ${
+              activePage === item.name ? "active" : ""
+            }`}
+            onClick={() => setActivePage(item.name)}
+          >
+            <span className="mobile-nav-icon">{item.icon}</span>
+            <span className="mobile-nav-label">{item.name}</span>
+          </button>
+        ))}
+      </nav>
 
       <main className="main">
         <header className="topbar">
