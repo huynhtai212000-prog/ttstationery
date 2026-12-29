@@ -52,6 +52,7 @@ function App() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingProductId, setUploadingProductId] = useState(null);
   // Đóng modal bằng phím ESC
 useEffect(() => {
   const handleEsc = (event) => {
@@ -344,6 +345,89 @@ const handleImageChange = (e) => {
   setImageFile(file);
   setImagePreview(URL.createObjectURL(file));
 };
+      // ==============================
+// CẬP NHẬT ẢNH NHANH SẢN PHẨM CŨ
+// ==============================
+
+const handleQuickImageUpload = async (product, e) => {
+  const file = e.target.files?.[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("Vui lòng chọn file hình ảnh.");
+    e.target.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    alert("Ảnh không được vượt quá 5MB.");
+    e.target.value = "";
+    return;
+  }
+
+  setUploadingProductId(product.id);
+  setError("");
+
+  try {
+    const extension =
+      file.name.split(".").pop()?.toLowerCase() || "jpg";
+
+    const filePath =
+      `products/${crypto.randomUUID()}.${extension}`;
+
+    // Upload ảnh lên Supabase
+    const { error: uploadError } = await supabase.storage
+      .from("product-images")
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type,
+      });
+
+    if (uploadError) {
+      throw uploadError;
+    }
+
+    const { data: publicData } = supabase.storage
+      .from("product-images")
+      .getPublicUrl(filePath);
+
+    const newImageUrl = publicData.publicUrl;
+
+    // Chỉ cập nhật ảnh của sản phẩm được chọn
+    const { error: updateError } = await supabase
+      .from("products")
+      .update({
+        image_url: newImageUrl,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", product.id);
+
+    if (updateError) {
+      throw updateError;
+    }
+
+    // Cập nhật giao diện ngay lập tức
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.id === product.id
+          ? { ...p, image_url: newImageUrl }
+          : p
+      )
+    );
+
+    alert(`Đã cập nhật ảnh cho "${product.name}" thành công!`);
+
+  } catch (err) {
+    setError("Không thể cập nhật ảnh: " + err.message);
+  } finally {
+    setUploadingProductId(null);
+    e.target.value = "";
+  }
+};
+
+
   const saveProduct = async (e) => {
     e.preventDefault();
 
@@ -1101,6 +1185,7 @@ if (imageFile) {
                 <table>
                   <thead>
                     <tr>
+                      <th>Ảnh</th>
                       <th>Mã SP</th>
                       <th>Tên sản phẩm</th>
                       <th>Danh mục</th>
@@ -1126,7 +1211,70 @@ if (imageFile) {
 
                       return (
                         <tr key={p.id}>
-                          <td>{p.sku}</td>
+  <td>
+    <div style={{
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      gap: 6,
+      minWidth: 90
+    }}>
+      {p.image_url ? (
+        <img
+          src={p.image_url}
+          alt={p.name}
+          style={{
+            width: 65,
+            height: 65,
+            objectFit: "contain",
+            borderRadius: 8,
+            border: "1px solid #e2e8f0",
+            background: "#fff"
+          }}
+        />
+      ) : (
+        <div style={{
+          width: 65,
+          height: 65,
+          display: "grid",
+          placeItems: "center",
+          background: "#f1f5f9",
+          borderRadius: 8,
+          fontSize: 25
+        }}>
+          📷
+        </div>
+      )}
+
+      <label
+        htmlFor={`quick-image-${p.id}`}
+        style={{
+          color: "#166534",
+          fontSize: 12,
+          fontWeight: "bold",
+          cursor: "pointer",
+          whiteSpace: "nowrap"
+        }}
+      >
+        {uploadingProductId === p.id
+          ? "Đang tải..."
+          : p.image_url
+            ? "Đổi ảnh"
+            : "+ Thêm ảnh"}
+      </label>
+
+      <input
+        id={`quick-image-${p.id}`}
+        type="file"
+        accept="image/*"
+        disabled={uploadingProductId === p.id}
+        onChange={(e) => handleQuickImageUpload(p, e)}
+        style={{ display: "none" }}
+      />
+    </div>
+  </td>
+
+  <td>{p.sku}</td>
 
                           <td>
                             <strong>{p.name}</strong>
