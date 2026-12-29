@@ -363,7 +363,7 @@ if (onSaleCompleted) onSaleCompleted(saleId);
             </div>
         )}
 
-        <div style={styles.layout}>
+        <div className="sales-layout" style={styles.layout}>
             <section style={styles.panel}>
             <h3>Danh sách sản phẩm</h3>
 
@@ -567,12 +567,59 @@ if (onSaleCompleted) onSaleCompleted(saleId);
         </div>
 
         <style>{`
-            @media (max-width: 850px) {
-            .sales-layout {
-                grid-template-columns: 1fr !important;
-            }
-            }
-        `}</style>
+    .sales-layout {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .sales-layout > section {
+        min-width: 0;
+    }
+
+    @media (max-width: 850px) {
+        .sales-layout {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 16px !important;
+            width: 100%;
+        }
+
+        .sales-layout > section {
+            width: 100%;
+            min-width: 0;
+            padding: 14px;
+            box-sizing: border-box;
+        }
+
+        .sales-layout input,
+        .sales-layout select,
+        .sales-layout textarea {
+            max-width: 100%;
+        }
+
+        .sales-layout > section > div {
+            min-width: 0;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .sales-layout {
+            gap: 12px !important;
+        }
+
+        .sales-layout > section {
+            padding: 12px;
+        }
+
+        .sales-layout h3 {
+            font-size: 17px;
+        }
+
+        .sales-layout table {
+            min-width: 420px;
+        }
+    }
+`}</style>
         </div>
     );
     }
